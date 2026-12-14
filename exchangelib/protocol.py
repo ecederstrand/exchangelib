@@ -769,7 +769,7 @@ class FaultTolerance(RetryPolicy):
     DEFAULT_BACKOFF = 60
 
     def __init__(self, max_wait=3600):
-        self.max_wait = max_wait
+        self.max_wait = max(max_wait, BaseProtocol.TIMEOUT)
         self._back_off_until = None
         self._back_off_lock = Lock()
 
