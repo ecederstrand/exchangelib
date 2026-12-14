@@ -6,7 +6,7 @@ import requests_mock
 
 from exchangelib.configuration import Configuration
 from exchangelib.credentials import Credentials
-from exchangelib.protocol import FailFast, FaultTolerance
+from exchangelib.protocol import FailFast, FaultTolerance, BaseProtocol
 from exchangelib.transport import AUTH_TYPE_MAP, NTLM
 from exchangelib.version import Build, Version
 
@@ -101,3 +101,9 @@ class ConfigurationTest(TimedTestCase):
         # Test default value
         sa.back_off(None)
         self.assertEqual(int(math.ceil((sa.back_off_until - datetime.datetime.now()).total_seconds())), 60)
+
+    def test_fault_tolerance_max_wait_minimum(self):
+        self.assertEqual(FaultTolerance(max_wait=0).max_wait, BaseProtocol.TIMEOUT)
+        self.assertEqual(FaultTolerance(max_wait=BaseProtocol.TIMEOUT - 1).max_wait, BaseProtocol.TIMEOUT)
+        self.assertEqual(FaultTolerance(max_wait=BaseProtocol.TIMEOUT + 1).max_wait, BaseProtocol.TIMEOUT + 1)
+        self.assertEqual(FaultTolerance().max_wait, 3600)
