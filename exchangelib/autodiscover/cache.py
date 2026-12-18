@@ -1,6 +1,7 @@
-import getpass
 import logging
+import os
 import shelve
+import stat
 import sys
 import tempfile
 from contextlib import contextmanager, suppress
@@ -20,19 +21,57 @@ def shelve_filename():
     # 'shelve' may pickle objects using different pickle protocol versions. Append the python major+minor version
     # numbers to the filename. Also append the username, to avoid permission errors.
     major, minor = sys.version_info[:2]
-    try:
-        user = getpass.getuser()
-    except KeyError:
-        # getuser() fails on some systems. Provide a sane default. See issue #448
-        user = "exchangelib"
-    return f"exchangelib.{version}.cache.{user}.py{major}{minor}"
+    return f"exchangelib.{version}.cache.py{major}{minor}"
 
 
-AUTODISCOVER_PERSISTENT_STORAGE = Path(tempfile.gettempdir(), shelve_filename())
+AUTODISCOVER_PERSISTENT_STORAGE = (
+    Path(tempfile.gettempdir(), f"exchangelib-{os.geteuid()}") if os.name == "posix" else Path.home() / ".exchangelib"
+) / shelve_filename()
 
 
 @contextmanager
 def shelve_open_with_failover(file):
+    # Never load pickles from directories with unsafe permissions. This is a security risk because the cache may
+    # contain pickled objects that are loaded into memory and executed. If an attacker can write to the cache file,
+    # they can execute arbitrary code.
+    try:
+        try:
+            info = file.parent.lstat()
+            info.st_uid != os.geteuid():
+                raise PermissionError()
+        except PermissionError:
+            # Not owned by us. Remove
+            os.chown(str(file.parent), os.geteuid(), -1)
+            file.parent.unlink()
+            raise FileNotFoundError()
+    except FileNotFoundError:
+        # Create folder with correct permissions
+        file.parent.mkdir()
+        file.parent.chmod(mode=0o700)
+        info = file.parent.lstat()
+    if (
+        not stat.S_ISDIR(info.st_mode)
+        or getattr(info, "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT
+        or (os.name == "posix" and stat.S_IMODE(info.st_mode) != 0o700)
+    ):
+        # Never load pickles from a directory with unsafe permissions
+        raise PermissionError(f"Unsafe autodiscover cache directory: {file.parent}")
+    try:
+        info = file.lstat()
+    except FileNotFoundError:
+        with shelve.open(str(file)):
+            pass
+        for f in file.parent.glob(f"{file.name}*"):
+            f.chmod(mode=0o600)
+        info = file.lstat()
+    if (
+        not stat.S_ISREG(info.st_mode)
+        or info.st_nlink != 1
+        or (getattr(info, "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT)
+        or (os.name == "posix" and (info.st_uid != os.geteuid() or info.st_mode & 0o022))
+    ):
+        # Never load pickles from a file with unsafe permissions
+        raise PermissionError(f"Unsafe autodiscover cache file: {file}")
     # We can expect empty or corrupt files. Whatever happens, just delete the cache file and try again.
     # 'shelve' may add a backend-specific suffix to the file, so also delete all files with a suffix.
     # We don't know which file caused the error, so just delete them all.

@@ -808,13 +808,13 @@ class AutodiscoverTest(EWSTest):
 
     def test_shelve_filename(self):
         major, minor = sys.version_info[:2]
-        self.assertEqual(shelve_filename(), f"exchangelib.2.cache.{getpass.getuser()}.py{major}{minor}")
+        self.assertEqual(shelve_filename(), f"exchangelib.2.cache.py{major}{minor}")
 
     @patch("getpass.getuser", side_effect=KeyError())
     def test_shelve_filename_getuser_failure(self, m):
         # Test that shelve_filename can handle a failing getuser()
         major, minor = sys.version_info[:2]
-        self.assertEqual(shelve_filename(), f"exchangelib.2.cache.exchangelib.py{major}{minor}")
+        self.assertEqual(shelve_filename(), f"exchangelib.2.cache.py{major}{minor}")
 
     @requests_mock.mock(real_http=False)
     def test_redirect_url_is_valid(self, m):
