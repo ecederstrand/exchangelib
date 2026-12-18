@@ -5,6 +5,11 @@ HEAD
 ----
 
 
+5.6.1
+-----
+- Fixed unsafe handling of on-disk autodiscover cache.
+
+
 5.6.0
 -----
 - Dropped support for Python 3.9 which is EOL per October 2025.
