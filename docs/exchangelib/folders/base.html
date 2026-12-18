@@ -488,6 +488,8 @@ el.replaceWith(d);
                     f.delete()
                 except ErrorDeleteDistinguishedFolder:
                     log.warning(&#34;Tried to delete a distinguished folder (%s)&#34;, f)
+                except ErrorCannotDeleteObject:
+                    log.warning(&#34;Failed to delete folder (%s)&#34;, f)
 
     def test_access(self):
         &#34;&#34;&#34;Does a simple FindItem to test (read) access to the folder. Maybe the account doesn&#39;t exist, maybe the
@@ -1457,6 +1459,8 @@ def children(self):
                     f.delete()
                 except ErrorDeleteDistinguishedFolder:
                     log.warning(&#34;Tried to delete a distinguished folder (%s)&#34;, f)
+                except ErrorCannotDeleteObject:
+                    log.warning(&#34;Failed to delete folder (%s)&#34;, f)
 
     def test_access(self):
         &#34;&#34;&#34;Does a simple FindItem to test (read) access to the folder. Maybe the account doesn&#39;t exist, maybe the
@@ -2263,6 +2267,8 @@ def is_distinguished(self):
                     f.delete()
                 except ErrorDeleteDistinguishedFolder:
                     log.warning(&#34;Tried to delete a distinguished folder (%s)&#34;, f)
+                except ErrorCannotDeleteObject:
+                    log.warning(&#34;Failed to delete folder (%s)&#34;, f)
 
     def test_access(self):
         &#34;&#34;&#34;Does a simple FindItem to test (read) access to the folder. Maybe the account doesn&#39;t exist, maybe the
@@ -3449,7 +3455,9 @@ def update_user_configuration(self, name, dictionary=None, xml_data=None, binary
             try:
                 f.delete()
             except ErrorDeleteDistinguishedFolder:
-                log.warning(&#34;Tried to delete a distinguished folder (%s)&#34;, f)</code></pre>
+                log.warning(&#34;Tried to delete a distinguished folder (%s)&#34;, f)
+            except ErrorCannotDeleteObject:
+                log.warning(&#34;Failed to delete folder (%s)&#34;, f)</code></pre>
 </details>
 <div class="desc"></div>
 </dd>
