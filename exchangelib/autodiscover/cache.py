@@ -37,7 +37,7 @@ def shelve_open_with_failover(file):
     try:
         try:
             info = file.parent.lstat()
-            info.st_uid != os.geteuid():
+            if info.st_uid != os.geteuid():
                 raise PermissionError()
         except PermissionError:
             # Not owned by us. Remove
