@@ -184,7 +184,8 @@ class FieldPath:
         # For indexed properties, get either the full property set, the property with matching label, or a particular
         # subfield.
         if self.label:
-            for sub_item in getattr(item, self.field.name):
+            # The value is None if the item has no values for this indexed property
+            for sub_item in getattr(item, self.field.name) or ():
                 if sub_item.label == self.label:
                     if self.subfield:
                         return getattr(sub_item, self.subfield.name)
