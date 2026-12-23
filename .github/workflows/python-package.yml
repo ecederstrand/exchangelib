@@ -77,9 +77,9 @@ jobs:
       env:
        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       run: |
-        black --check --diff exchangelib tests scripts
-        isort --check --diff exchangelib tests scripts
-        flake8 exchangelib tests scripts
+        python3 -m black --check --diff exchangelib tests scripts
+        python3 -m isort --check --diff exchangelib tests scripts
+        python3 -m flake8 exchangelib tests scripts
         blacken-docs *.md docs/*.md
         unittest-parallel -j 4 --level=class --coverage --coverage-source exchangelib
         coveralls --service=github

@@ -19,19 +19,19 @@ repos:
       - id: black
         name: black
         stages: [ pre-commit ]
-        entry: black --check --diff
+        entry: python3 -m black --check --diff
         language: system
         types: [ python ]
       - id: isort
         name: isort
         stages: [ pre-commit ]
-        entry: isort --check --diff
+        entry: python3 -m isort --check --diff
         types: [ python ]
         language: system
       - id: flake8
         name: flake8
         stages: [ pre-commit ]
-        entry: flake8
+        entry: python3 -m flake8
         types: [ python ]
         language: system
       - id: blacken-docs
