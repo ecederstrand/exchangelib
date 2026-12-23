@@ -37,7 +37,7 @@ def shelve_open_with_failover(file):
     try:
         try:
             info = file.parent.lstat()
-            if info.st_uid != os.geteuid():
+            if os.name == "posix" and info.st_uid != os.geteuid():
                 raise PermissionError()
         except PermissionError:
             # Not owned by us. Remove
@@ -56,22 +56,24 @@ def shelve_open_with_failover(file):
     ):
         # Never load pickles from a directory with unsafe permissions
         raise PermissionError(f"Unsafe autodiscover cache directory: {file.parent}")
-    try:
-        info = file.lstat()
-    except FileNotFoundError:
+    # 'shelve' may add a backend-specific suffix to the file, so check all files that start with the file name
+    files = list(file.parent.glob(f"{file.name}*"))
+    if not files:
         with shelve.open(str(file)):
             pass
-        for f in file.parent.glob(f"{file.name}*"):
+        files = list(file.parent.glob(f"{file.name}*"))
+        for f in files:
             f.chmod(mode=0o600)
-        info = file.lstat()
-    if (
-        not stat.S_ISREG(info.st_mode)
-        or info.st_nlink != 1
-        or (getattr(info, "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT)
-        or (os.name == "posix" and (info.st_uid != os.geteuid() or info.st_mode & 0o022))
-    ):
-        # Never load pickles from a file with unsafe permissions
-        raise PermissionError(f"Unsafe autodiscover cache file: {file}")
+    for f in files:
+        info = f.lstat()
+        if (
+            not stat.S_ISREG(info.st_mode)
+            or info.st_nlink != 1
+            or (getattr(info, "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT)
+            or (os.name == "posix" and (info.st_uid != os.geteuid() or info.st_mode & 0o022))
+        ):
+            # Never load pickles from a file with unsafe permissions
+            raise PermissionError(f"Unsafe autodiscover cache file: {f}")
     # We can expect empty or corrupt files. Whatever happens, just delete the cache file and try again.
     # 'shelve' may add a backend-specific suffix to the file, so also delete all files with a suffix.
     # We don't know which file caused the error, so just delete them all.
