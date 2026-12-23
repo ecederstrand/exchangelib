@@ -1,4 +1,3 @@
-import getpass
 import sys
 from collections import namedtuple
 from types import MethodType

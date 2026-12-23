@@ -6,7 +6,7 @@ import requests_mock
 
 from exchangelib.configuration import Configuration
 from exchangelib.credentials import Credentials
-from exchangelib.protocol import FailFast, FaultTolerance, BaseProtocol
+from exchangelib.protocol import BaseProtocol, FailFast, FaultTolerance
 from exchangelib.transport import AUTH_TYPE_MAP, NTLM
 from exchangelib.version import Build, Version
 
